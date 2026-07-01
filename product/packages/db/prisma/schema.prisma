@@ -1,0 +1,70 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  name         String?
+  credits      Int           @default(10)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  jobs         ResearchJob[]
+}
+
+model ResearchJob {
+  id        String    @id @default(cuid())
+  userId    String
+  query     String
+  status    String    @default("pending") // pending | running | completed | failed
+  progress  Int       @default(0)
+  error     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id])
+  report    Report?
+  sources   Source[]
+}
+
+model Report {
+  id          String      @id @default(cuid())
+  jobId       String      @unique
+  title       String
+  abstract    String
+  sections    String      // JSON serialized
+  exportMd    String?
+  createdAt   DateTime    @default(now())
+  job         ResearchJob @relation(fields: [jobId], references: [id])
+  citations   Citation[]
+}
+
+model Source {
+  id          String      @id @default(cuid())
+  jobId       String
+  url         String
+  title       String
+  snippet     String
+  reliability Float       @default(0.5) // 0-1 score
+  createdAt   DateTime    @default(now())
+  job         ResearchJob @relation(fields: [jobId], references: [id])
+  citations   Citation[]
+}
+
+model Citation {
+  id       String  @id @default(cuid())
+  reportId String
+  sourceId String
+  format   String  // APA | IEEE
+  text     String
+  report   Report  @relation(fields: [reportId], references: [id])
+  source   Source  @relation(fields: [sourceId], references: [id])
+}
